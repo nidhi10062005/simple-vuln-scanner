@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Vulnerability Scanner</title>
+</head>
+<body>
+    <h1>Simple Vulnerability Scanner</h1>
+
+    <form method="POST">
+        <input type="text" name="target" placeholder="Enter IP or Domain" required>
+        <button type="submit">Scan</button>
+    </form>
+
+    {% if results %}
+        {% if results.error %}
+            <p style="color:red;">Error: {{ results.error }}</p>
+        {% else %}
+            <h2>Scan Results for {{ results.target }}</h2>
+            <p>Scan Time: {{ results.scan_time }}</p>
+
+            <h3>Open Ports</h3>
+            {% if results.open_ports %}
+                <ul>
+                    {% for port in results.open_ports %}
+                        <li>Port {{ port.port }} - {{ port.service }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No open ports detected.</p>
+            {% endif %}
+
+            <h3>Potential Vulnerabilities</h3>
+            {% if results.vulnerabilities %}
+                <ul>
+                    {% for vuln in results.vulnerabilities %}
+                        <li>Port {{ vuln.port }} - {{ vuln.issue }}</li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No known vulnerabilities found based on the port list.</p>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+</body>
+</html>
