@@ -5,20 +5,11 @@ app = Flask(__name__)
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
-    """Render the form and process scan submissions.
-
-    When the form is POSTed we forward the ``target`` value to
-    :func:`scanner.scan_target` and pass the returned dictionary
-    directly to the template.  Any error message (e.g. missing nmap
-    binary or invalid host) will be surfaced to the user.
-
-    :returns: rendered HTML response
-    """
-
-    results: dict | None = None
+    results = None
 
     if request.method == 'POST':
         target = request.form.get('target', '').strip()
+
         if target:
             results = scan_target(target)
         else:
