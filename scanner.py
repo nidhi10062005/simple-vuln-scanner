@@ -4,7 +4,7 @@ from datetime import datetime
 try:
     import nmap
     from nmap import PortScannerError
-except ImportError:  # nmap python wrapper isn't installed
+except ImportError:
     nmap = None
     PortScannerError = Exception
 
@@ -20,39 +20,24 @@ COMMON_VULNS = {
 }
 
 def scan_target(target):
-    """Attempt to scan a host or network target.
-
-    * Validates that the target resolves via DNS/IP lookup.
-    * Checks that the underlying nmap executable is available.
-    * Returns a dictionary containing scan results or an
-      ``error`` key describing what went wrong.
-
-    The caller (e.g. ``app.py``) can render the ``error`` message
-    directly in the template to inform the user.
-    """
-
-    # simple validation/resolution
     try:
         socket.gethostbyname(target)
     except socket.error as exc:
         return {"error": f"Invalid target '{target}': {exc}"}
 
     if nmap is None:
-        return {"error": "python-nmap package is not installed. "
-                         "Make sure you have `python-nmap` in your ``requirements.txt``"}
+        return {"error": "python-nmap not installed"}
 
     try:
         nm = nmap.PortScanner()
     except PortScannerError:
-        return {"error": "nmap binary was not found on the system PATH. "
-                         "Install nmap (e.g. https://nmap.org/download.html)"
-                        }
+        return {"error": "nmap not installed on system"}
 
     scan_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     try:
         nm.scan(hosts=target, arguments='-sV -T4')
-    except Exception as e:  # catch nmap errors during the scan
+    except Exception as e:
         return {"error": str(e)}
 
     results = {
@@ -77,31 +62,27 @@ def scan_target(target):
                     })
 
                     if port in COMMON_VULNS:
+
+                        if port in [23, 21, 3389]:
+                            severity = "High"
+                        elif port in [22, 25, 3306]:
+                            severity = "Medium"
+                        else:
+                            severity = "Low"
+
                         results["vulnerabilities"].append({
-                            "port": port,
-                            "issue": COMMON_VULNS[port]
+                            "type": f"Port {port} ({service})",
+                            "status": "Vulnerable",
+                            "severity": severity,
+                            "description": COMMON_VULNS[port]
                         })
 
+    if not results["vulnerabilities"]:
+        results["vulnerabilities"].append({
+            "type": "No major vulnerabilities",
+            "status": "Safe",
+            "severity": "Low",
+            "description": "No known risky ports detected"
+        })
+
     return results
-
-
-if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser(description="Simple nmap-based vulnerability scanner")
-    parser.add_argument("target", help="Host or network to scan (IP/domain)")
-    args = parser.parse_args()
-
-    out = scan_target(args.target)
-    if out.get("error"):
-        print(f"Error: {out['error']}")
-    else:
-        print(f"Scan results for {out['target']} (at {out['scan_time']}):")
-        for port in out['open_ports']:
-            print(f"  - {port['port']}: {port['service']}")
-        if out['vulnerabilities']:
-            print("\nPotential issues:")
-            for v in out['vulnerabilities']:
-                print(f"  * port {v['port']}: {v['issue']}")
-        else:
-            print("\nNo obvious vulnerabilities detected.")
-
