@@ -1,0 +1,12 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}\\venv\\Scripts\\python.exe",
+    "terminal.integrated.env.windows": {
+        "PATH": "${env:PATH};C:\\Program Files (x86)\\Nmap;C:\\Program Files\\Nmap"
+    },
+    "python.linting.enabled": true,
+    "python.linting.pylintEnabled": false,
+    "[python]": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "ms-python.python"
+    }
+}
